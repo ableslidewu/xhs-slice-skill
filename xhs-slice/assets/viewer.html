@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>上屏动画与分镜</title>
+<style>
+:root{--ink:#201f20;--red:#cf1444;--line:#d8d6d0;--gray:#686660;--page:#f7f6f3}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+a,button{border:0;padding:0;font:inherit;color:inherit;background:none;cursor:pointer;touch-action:manipulation;text-decoration:none}
+a:hover,button:hover{color:var(--red)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+main{width:min(1140px,94%);margin:auto;padding:22px 18px}
+header,.logo,.count,.switch,nav,.mainfilm,.list button,.action,.turn,.tools,footer{display:flex;align-items:center;gap:14px}
+header,.switch,.action,footer{justify-content:space-between}
+header{padding-bottom:15px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.logo{gap:10px;overflow-wrap:anywhere}
+.logo::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #df1241;box-shadow:inset 1px 0 1px #faaf56,1px 1px 4px #fd154569;transform:skewX(-12deg)}
+.count,footer,.tools{color:var(--gray);font-size:13px;font-weight:400}
+.count,.tools{white-space:nowrap}
+.count a,.tools a{color:var(--ink);border-bottom:1px solid #a9a59e}
+.count a:hover,.tools a:hover{color:var(--red)}
+.switch{padding:16px 0;gap:20px}
+h1{margin:0;line-height:1.25;font-size:clamp(25px,2.4vw,34px);font-weight:640;letter-spacing:-.7px;overflow-wrap:anywhere}
+#letter{margin-right:13px;color:var(--red)}
+nav{flex:none;max-width:58%;overflow-x:auto;position:relative;gap:5px;padding:4px;scrollbar-width:thin}
+nav button,.turn button{height:35px;min-width:35px;padding:0 7px;border:1px solid var(--line);border-radius:99px;flex:none;white-space:nowrap}
+nav button{font:550 14px ui-sans-serif,-apple-system,sans-serif}
+nav button:hover,.turn button:hover{border-color:var(--red)}
+nav [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.layout{display:grid;grid-template-columns:min(48%,clamp(380px,75vh - 169px,510px)) minmax(0,1fr);gap:clamp(32px,5vw,77px);align-items:start}
+.frame{width:100%;aspect-ratio:3/4;position:relative;isolation:isolate;overflow:hidden;background:#151515;border-radius:5.6%/4.2%;touch-action:pan-y pinch-zoom}
+.frame.still{border-radius:4px}
+#v,#large,#photo,#hits{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+#hits{display:grid;grid-auto-rows:1fr}
+#hits button:hover,#hits button:focus-visible,#large:focus-visible{box-shadow:inset 0 0 0 2px #ff4679;outline-offset:-3px}
+#ctrl{position:absolute;right:4%;top:3%;border-radius:50%;width:max(36px,9%);aspect-ratio:1;background:#252129ce;color:white;display:grid;place-items:center}
+#ctrl:hover{background:var(--red)}
+#ctrl svg{width:43%;fill:currentColor}
+#warning{position:absolute;inset:0;display:grid;place-content:center;padding:20px;text-align:center;color:white;background:#18181a;pointer-events:none}
+.shelf{--rows:7;display:grid;grid-template-rows:repeat(calc(1 + var(--rows)),1fr);height:calc((var(--rows) + 1) * 12.5%);min-height:min-content}
+.mainfilm,.list button{border-bottom:1px solid var(--line);text-align:left;width:100%;min-height:60px;min-width:0;padding:7px 0}
+.mainfilm{border-top:1px solid var(--line);gap:15px}
+.mainfilm i{border-radius:50%;background:var(--ink);color:white;width:30px;height:30px;display:grid;place-items:center;font-size:11px;font-style:normal;padding-left:2px}
+.mainfilm[aria-pressed=true] i{background:var(--red)}
+.mainfilm b,.subject{font-size:clamp(15px,1.42vw,19px);font-weight:590;line-height:1.3}
+#duration{margin-left:auto;color:var(--gray);font-size:13px}
+.list{display:contents}
+.list button{gap:clamp(10px,1.2vw,19px)}
+.shelf [aria-pressed=true],.list [aria-pressed=true] .number{color:var(--red)}
+.number,.counter{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gray)}
+.thumb{position:relative;overflow:hidden;width:30%;height:clamp(34px,4.8vh,47px);border-radius:3px;background:#161616;flex:none}
+.thumb img{position:absolute;left:0;width:100%;object-fit:cover}
+.info{flex:1;min-width:0}
+.subject,.who{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{color:var(--gray);font-size:12px;line-height:1.35;margin-top:3px}
+.chev{font-size:20px;opacity:.6}
+.action{padding:17px 0}
+.turn{white-space:nowrap}
+.turn button{font-size:19px;line-height:20px}
+#asset{flex:1;font-size:14px;font-weight:560;overflow-wrap:anywhere}
+.tools{gap:20px}
+#saveHint{color:var(--gray);font-size:13px;margin:0 0 14px;text-align:right}
+footer{border-top:1px solid var(--line);padding-top:13px;font-size:12px}
+@media(max-width:1000px){
+  main{padding:18px 4px}.layout{gap:30px}.thumb{width:26%}
+}
+@media(max-width:820px){
+  main{width:min(95%,590px);padding:15px 6px}
+  header{flex-wrap:wrap;gap:10px;padding-bottom:12px;font-size:13px}
+  .logo{gap:7px}.logo::before{width:15px;height:15px}
+  .count{font-size:12px;gap:12px;flex-grow:1;justify-content:flex-end}
+  .switch{align-items:flex-start;flex-direction:column;gap:8px;padding:13px 0 10px}
+  nav{max-width:100%;gap:6px}
+  .body{display:flex;flex-direction:column}
+  .layout{display:contents}
+  .frame{max-width:min(100%,max(260px,57vh));margin:auto}
+  .shelf{order:2;height:auto;display:block}
+  .action{order:1;gap:8px;flex-wrap:wrap;padding:12px 0}
+  .turn{gap:9px}.tools{gap:12px;font-size:12px}
+  #asset{order:3;flex-basis:100%;text-align:center}
+  #saveHint{order:1;text-align:center}
+  .thumb{width:29%;height:33px}
+  .list button{gap:10px;min-height:62px}.mainfilm{min-height:50px}
+  .subject{font-size:16px}
+  footer{margin-top:17px}footer span:last-child{display:none}
+}
+@media(max-width:360px){
+  .count{justify-content:space-between;gap:5px}.turn{gap:5px}.tools{gap:7px}
+  .turn button{height:32px;min-width:32px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" id="project"></div>
+    <div class="count">
+      <span id="summary"></span>
+      <a href="./总览.jpg" target="_blank" rel="noopener">总览 ↗</a>
+      <a href="./上屏动画与取帧清单.csv" download target="_blank" rel="noopener">取帧清单 ↓</a>
+    </div>
+  </header>
+  <div class="switch">
+    <h1><span id="letter"></span><span id="gname"></span></h1>
+    <nav id="nav" aria-label="切换组别"></nav>
+  </div>
+  <div class="body">
+    <div class="layout">
+      <div class="frame" id="frame">
+        <video muted playsinline loop id="v" preload="auto" aria-label="同步主视频"></video>
+        <div id="hits" role="group" aria-label="点选视频中的横条查看分镜"></div>
+        <button id="ctrl" aria-label="播放">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path id="icon" d="M4 2l14 8-14 8z"/></svg>
+        </button>
+        <a id="large" hidden target="_blank" rel="noopener" title="打开原图"><img id="photo" alt=""></a>
+        <div id="warning" role="status" hidden></div>
+      </div>
+      <section class="shelf" id="shelf" aria-label="本组素材">
+        <button class="mainfilm" id="home"><i aria-hidden="true">▶</i><b>主视频</b><span id="duration"></span></button>
+        <div class="list" id="list"></div>
+      </section>
+    </div>
+    <div class="action">
+      <div class="turn">
+        <button id="prev" aria-label="上一项">←</button>
+        <span class="counter" id="counter"></span>
+        <button id="next" aria-label="下一项">→</button>
+      </div>
+      <span id="asset" aria-live="polite"></span>
+      <div class="tools"><a target="_blank" rel="noopener" id="bigger"></a><a id="save" download target="_blank" rel="noopener" title="也可右键或长按链接另存"></a></div>
+    </div>
+    <p role="status" id="saveHint" hidden>若浏览器直接打开素材，请右键或长按原件保存。</p>
+  </div>
+  <footer><span>点视频中的横条查看分镜，左右滑动切换画面。</span><span>← → 切换画面　　↑ ↓ 切换组别　　Esc 返回主视频</span></footer>
+</main>
+<script>
+'use strict';
+const data=__DATA__;
+const groups = data.groups;
+const $ = id => document.getElementById(id);
+const v = $('v'), frame = $('frame'), photo = $('photo');
+const pad = n => String(n).padStart(2, '0');
+const pressed = (button, value) => button.setAttribute('aria-pressed', String(value));
+let gi = 0, item = 0;
+
+function localPath(path) {
+  // Keep separators, but encode literal "#", "%", spaces and query characters in each name.
+  const parts = path.replace(/\\/g, '/').replace(/^\.\//, '').split('/');
+  if (parts.some(part => !part || part === '.' || part === '..')) {
+    throw new Error('素材路径必须位于选片页所在目录内。');
+  }
+  return './' + parts.map(encodeURIComponent).join('/');
+}
+
+function node(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function playMark() {
+  $('icon').setAttribute('d', v.paused ? 'M4 2l14 8-14 8z' : 'M4 2h4v16H4zM12 2h4v16h-4z');
+  $('ctrl').setAttribute('aria-label', v.paused ? '播放' : '暂停');
+}
+function play() {
+  v.play().catch(playMark);
+  playMark();
+}
+v.onplay = v.onpause = playMark;
+$('ctrl').onclick = () => v.paused ? play() : v.pause();
+
+function warn(message) {
+  $('warning').textContent = message;
+  $('warning').hidden = !message;
+}
+v.onerror = () => {
+  if (!item && v.error) warn('无法播放视频，请检查素材文件夹或打开原片。');
+};
+photo.onerror = () => {
+  if (item && !photo.naturalWidth) warn('无法加载分镜，请检查素材文件夹。');
+};
+
+function select(n) {
+  show(n);
+  if (matchMedia('(max-width:820px)').matches) frame.scrollIntoView({block:'center'});
+}
+
+function change(index, which = 0) {
+  gi = (index + groups.length) % groups.length;
+  const group = groups[gi];
+  const count = group.rows.length;
+  $('letter').textContent = group.g;
+  $('gname').textContent = group.name;
+  const nav = $('nav');
+  Array.from(nav.children).forEach((b,i) => pressed(b, i === gi));
+  const active = nav.children[gi];
+  nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+
+  $('list').replaceChildren();
+  $('hits').replaceChildren();
+  $('shelf').style.setProperty('--rows', count);
+  $('duration').textContent = '00:09　·　' + count + ' 条' + (count > 1 ? '同步' : '') + '播放';
+  v.pause();
+  v.muted = true;
+  v.src = localPath(group.mp4);
+
+  group.rows.forEach((row, i) => {
+    const button = node('button');
+    const thumb = node('span', 'thumb');
+    const img = node('img');
+    img.alt = '';
+    img.src = localPath(row.file);
+    // Scale the whole sheet inside the crop, then offset to one complete middle frame.
+    const k = Math.floor((row.frames-1)/2);
+    img.style.height = 100 * row.frames + '%';
+    img.style.top = -100 * k + '%';
+    img.style.objectPosition = 'center ' + (100 * (k + .5) / row.frames) + '%';
+    thumb.append(img);
+    const info = node('span', 'info');
+    const details = [row.who, row.frames + ' 帧'].filter(Boolean).join('　·　');
+    info.append(node('span', 'subject', row.title), node('span', 'who', details));
+    button.append(node('span', 'number', pad(i+1)), thumb, info, node('span', 'chev', '↗'));
+    button.title = [row.title, details].join('　');
+
+    const hit = node('button');
+    hit.setAttribute('aria-label', '查看第 ' + (i+1) + ' 条分镜，' + row.title);
+    hit.title = row.title;
+    hit.onclick = button.onclick = () => select(i + 1);
+    $('list').append(button);
+    $('hits').append(hit);
+  });
+  show(which >= 0 && which <= count ? which : 0);
+}
+
+function show(n) {
+  item = n;
+  const group = groups[gi], row = group.rows[n-1];
+  const path = localPath(row ? row.file : group.mp4);
+  warn('');
+  $('saveHint').hidden = true;
+  v.hidden = $('hits').hidden = $('ctrl').hidden = Boolean(row);
+  $('large').hidden = !row;
+  frame.classList.toggle('still', Boolean(row));
+  if (row) {
+    v.pause();
+    photo.alt = row.title + '的 ' + row.frames + ' 帧分镜';
+    photo.src = $('large').href = path;
+  } else if (v.error) {
+    v.onerror();
+  } else {
+    play();
+  }
+  $('bigger').href = $('save').href = path;
+  $('bigger').textContent = row ? '查看大图 ↗' : '打开原片 ↗';
+  $('save').textContent = row ? '保存分镜 ↓' : '保存视频 ↓';
+  $('counter').textContent = pad(n+1) + ' / ' + pad(group.rows.length+1);
+  $('asset').textContent = row ? row.title : '主视频';
+  pressed($('home'), !row);
+  Array.from($('list').children).forEach((b,i) => pressed(b, i === n-1));
+  const hash = '#' + encodeURIComponent(group.g).replace(/-/g,'%2D') + (n ? '-' + n : '');
+  try { history.replaceState(null, '', hash); } catch (_) { /* Some local viewers disallow history changes. */ }
+}
+
+function move(dir) {
+  const n = item + dir;
+  if (n < 0) {
+    const previous = (gi + groups.length - 1) % groups.length;
+    change(previous, groups[previous].rows.length);
+  } else if (n > groups[gi].rows.length) {
+    change(gi+1);
+  } else {
+    show(n);
+  }
+}
+
+function start() {
+  $('project').textContent = data.title;
+  document.title = data.title + ' ｜ 上屏动画与分镜';
+  $('summary').textContent = groups.length + ' 组视频　' +
+    groups.reduce((total, group) => total + group.rows.length, 0) + ' 张分镜';
+  if (!groups.length) {
+    document.querySelector('.body').hidden = true;
+    $('gname').textContent = '暂无素材';
+    document.querySelector('footer').hidden = true;
+    return;
+  }
+  groups.forEach((group, index) => {
+    const button = node('button', '', group.g);
+    button.title = group.name;
+    button.setAttribute('aria-label', group.g + ' 组 ' + group.name);
+    button.onclick = () => change(index);
+    $('nav').append(button);
+  });
+  $('home').onclick = () => select(0);
+  $('save').onclick = () => { $('saveHint').hidden = location.protocol !== 'file:'; };
+  $('prev').onclick = () => move(-1);
+  $('next').onclick = () => move(1);
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    switch (e.key) {
+      case 'ArrowLeft': move(-1); break;
+      case 'ArrowRight': move(1); break;
+      case 'ArrowUp': change(gi-1); break;
+      case 'ArrowDown': change(gi+1); break;
+      case 'Escape': show(0); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+
+  let touch = null;
+  frame.addEventListener('touchstart', e => {
+    touch = e.touches.length === 1 ? e.touches[0] : null;
+  }, {passive:true});
+  frame.addEventListener('touchcancel', () => { touch = null; }, {passive:true});
+  frame.addEventListener('touchend', e => {
+    const start = touch;
+    touch = null;
+    if (!start || e.touches.length || window.visualViewport?.scale > 1.05) return;
+    const end = e.changedTouches[0];
+    const dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
+    if (Math.abs(dx) > 48 && Math.abs(dy) < Math.abs(dx) * .66) {
+      if (e.cancelable) e.preventDefault();
+      move(dx > 0 ? -1 : 1);
+    }
+  }, {passive:false});
+
+  const hash = location.hash.match(/^#(.+?)(?:-(\d+))?$/);
+  let index = -1;
+  if (hash) {
+    try {
+      const key = decodeURIComponent(hash[1]);
+      index = groups.findIndex(group => String(group.g) === key);
+    } catch (_) { /* Ignore invalid URL fragments. */ }
+  }
+  change(index < 0 ? 0 : index, index < 0 ? 0 : Number(hash[2] || 0));
+}
+start();
+</script>
+</body>
+</html>

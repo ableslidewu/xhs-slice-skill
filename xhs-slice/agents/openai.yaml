@@ -1,0 +1,4 @@
+interface:
+  display_name: "小红书切片SKILL"
+  short_description: "筛选大会上屏动画，制作同步七条竖版视频与逐条关键帧分镜图"
+  default_prompt: "请用 $xhs-slice 整理我提供的大会上屏动画，每组生成一条同步主视频和七张六帧分镜图，排除独立素材和录屏。"
